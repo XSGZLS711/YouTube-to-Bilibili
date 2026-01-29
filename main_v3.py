@@ -74,7 +74,7 @@ class YouTubeToBilibiliPipeline:
         
         processor = AudioProcessor(sample_rate=24000)
         
-        temp_audio = PathConfig.PROJECT_ROOT / ".cache" / "temp_audio.wav"
+        temp_audio = PathConfig.CACHE_DIR / "temp_audio.wav"
         temp_audio.parent.mkdir(parents=True, exist_ok=True)
         
         processor.extract_segment(
@@ -252,7 +252,7 @@ class YouTubeToBilibiliPipeline:
 
             # 提取说话者参考
             self.logger.info("提取说话者参考音频...")
-            speaker_ref_path = PathConfig.VOICE_CLONING_DIR / "output" / "speaker_reference.wav"
+            speaker_ref_path = PathConfig.SPEAKER_REFERENCE
 
             from utils.audio_utils import AudioProcessor
             processor = AudioProcessor(sample_rate=24000)
@@ -401,7 +401,7 @@ class YouTubeToBilibiliPipeline:
         self.logger.section("步骤7: 合成最终视频")
         
         output_path = PathConfig.FINAL_VIDEO
-        temp_video = PathConfig.PROJECT_ROOT / ".cache" / "temp_with_audio.mp4"
+        temp_video = PathConfig.CACHE_DIR / "temp_with_audio.mp4"
         
         # 步骤1：替换音频
         self.logger.info("步骤7.1: 合并音频和视频...")
@@ -471,7 +471,7 @@ class YouTubeToBilibiliPipeline:
                 wav2lip_batch_size=64
             )
             
-            output_path = PathConfig.PROJECT_ROOT / ".cache" / "lip_synced_video.mp4"
+            output_path = PathConfig.CACHE_DIR / "lip_synced_video.mp4"
             
             self.logger.info("执行唇同步...")
             processor.sync(
