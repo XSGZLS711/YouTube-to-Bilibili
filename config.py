@@ -12,6 +12,20 @@ from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).parent.absolute()
 
+def get_model_root_path():
+    """根据系统自动识别模型存储主路径"""
+    system = platform.system()
+    local_models = PROJECT_ROOT / "models"
+    if local_models.exists():
+        return local_models
+        
+    if system == "Darwin":  # Mac
+        return Path.home() / "Models" / "AI_Models"
+    elif system == "Windows":
+        return Path("D:/AI_Models")
+    else:
+        return PROJECT_ROOT / "models"
+
 class DeviceConfig:
     """设备配置 - 自动检测并选择最佳设备"""
     
@@ -40,30 +54,11 @@ class PathConfig:
     
     PROJECT_ROOT = PROJECT_ROOT
     
-    @staticmethod
-    def get_model_root():
-        """根据系统自动识别模型存储主路径"""
-        system = platform.system()
-        local_models = PROJECT_ROOT / "models"
-        if local_models.exists():
-            return local_models
-            
-        if system == "Darwin":  # Mac
-            return Path.home() / "Models" / "AI_Models"
-        elif system == "Windows":
-            return Path("D:/AI_Models")
-        else:
-            return PROJECT_ROOT / "models"
-
     # 模型基准路径
-    MODEL_ROOT = get_model_root()
+    MODEL_ROOT = get_model_root_path()
 
     # 输入路径
     INPUT_VIDEO = PROJECT_ROOT / "data" / "input" / "input.mp4"
-    
-    # 唇同步模型路径
-    WAV2LIP_CHECKPOINT = MODEL_ROOT / "wav2lip" / "wav2lip.pth"
-    S3FD_CHECKPOINT = MODEL_ROOT / "face_detection" / "s3fd.pth"
     
     # 缓存与临时目录
     CACHE_DIR = PROJECT_ROOT / ".cache"
@@ -74,12 +69,13 @@ class PathConfig:
     TRANSLATION_OUTPUT = PROJECT_ROOT / "data" / "translations" / "result_zh.json"
     SPEAKER_REFERENCE = PROJECT_ROOT / "data" / "audio" / "speaker_reference.wav"
     CLONED_AUDIO = PROJECT_ROOT / "data" / "audio" / "cloned_audio.wav"
+    BACKGROUND_AUDIO = PROJECT_ROOT / "data" / "audio" / "background_audio.wav"
     FINAL_VIDEO = PROJECT_ROOT / "data" / "output" / "final_video.mp4"
     SUBTITLE_OUTPUT = PROJECT_ROOT / "data" / "subtitles" / "bilingual.srt"
 
 class WhisperConfig:
     """Whisper转录配置"""
-    MODEL_SIZE = "large-v3"
+    MODEL_SIZE = "base"  # 回退到基础模型以确保稳定测试
     WORD_TIMESTAMPS = True
     VAD_FILTER = True
     DETECT_LANGUAGE = True
@@ -92,7 +88,7 @@ class VoiceCloningConfig:
     TARGET_LANGUAGE = "zh-cn"
     TEMPERATURE = 0.7
     LENGTH_SCALE = 1.0
-    SPEED_SCALE = 1.0
+    SPEED_SCALE = 1.2
     SEGMENT_BY_WORDS = True
     PRESERVE_PAUSES = True
     PITCH_TRANSFER = True
@@ -102,22 +98,20 @@ class VoiceCloningConfig:
 
 class TranslationConfig:
     """翻译配置"""
-    TRANSLATION_ENGINE = "google"
+    # 引擎选择: 'google' 或 'llm'
+    TRANSLATION_ENGINE = "llm" 
+    
+    # LLM 配置
+    # 请在环境变量中设置 LLM_API_KEY，或在此处填入(不建议提交到git)
+    LLM_API_KEY = os.getenv("LLM_API_KEY", "")
+    LLM_BASE_URL = "https://api.deepseek.com"
+    LLM_MODEL = "deepseek-chat"
+
     PRESERVE_PAUSES = True
     ALIGN_WORDS = True
     CONTEXT_WINDOW = 3
     TIMEOUT = 30
     MAX_RETRIES = 3
-
-class LipSyncConfig:
-    """唇同步配置"""
-    CHECKPOINT_PATH = PathConfig.WAV2LIP_CHECKPOINT
-    FACE_PADDING = (0, 20, 0, 0)
-    RESIZE_FACTOR = 1
-    USE_SMOOTHING = False
-    BATCH_SIZE = 16
-    USE_HALF_PRECISION = True
-    TARGET_FPS = 30
 
 class SubtitleConfig:
     """字幕配置"""
@@ -188,7 +182,6 @@ def print_config():
     print(f"Whisper模型: {WhisperConfig.MODEL_SIZE}")
     print(f"语音克隆模型: {VoiceCloningConfig.MODEL_NAME}")
     print(f"翻译引擎: {TranslationConfig.TRANSLATION_ENGINE}")
-    print(f"唇同步批大小: {LipSyncConfig.BATCH_SIZE}")
     print("="*60 + "\n")
 
 if __name__ == "__main__":

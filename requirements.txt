@@ -12,9 +12,12 @@ googletrans==4.0.0rc1
 # sentencepiece>=0.1.99
 
 # AI语音克隆 (Coqui XTTS-v2)
-# TTS>=0.22.0  # 会自动安装
+TTS>=0.22.0
 torch>=2.0.0
 torchaudio>=2.0.0
+torchcodec
+pyrubberband>=0.3.0
+demucs
 
 # 音频处理
 librosa>=0.10.0
