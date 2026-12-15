@@ -5,7 +5,7 @@
 
 import json
 import time
-from typing import List, Dict
+from typing import List, Dict, Any
 import requests
 
 class BaseTranslator:
@@ -33,6 +33,13 @@ class GoogleTranslator(BaseTranslator):
             
     def translate_batch(self, segments: List[Dict]) -> List[str]:
         return [self.translate(s.get('text', "")) for s in segments]
+
+    def generate_metadata(self, transcript_segments: List[Dict]) -> Dict[str, Any]:
+        return {
+            "title": "【自动搬运】精彩视频分享",
+            "desc": "本视频由 AI 自动转译生成。",
+            "tags": ["搬运", "科技", "视频"]
+        }
 
 
 class LLMTranslator(BaseTranslator):
@@ -131,6 +138,61 @@ Transcript:
                 raise RuntimeError(f"DeepSeek 翻译在批次 {start_idx}-{end_idx} 连续失败")
 
         return final_translations
+
+    def generate_metadata(self, transcript_segments: List[Dict]) -> Dict[str, Any]:
+        """
+        根据字幕内容生成 B站 元数据 (标题、简介、标签)
+        """
+        if not self.api_key:
+            return {
+                "title": "自动生成视频",
+                "desc": "本视频由 AI 自动转译生成。",
+                "tags": ["AI", "科技", "搬运"]
+            }
+            
+        # 提取前 2000 个字符作为摘要参考
+        full_text = " ".join([s['text'] for s in transcript_segments])[:2000]
+        
+        prompt = f"""Based on the video transcript below, generate metadata for a Bilibili video upload.
+        
+Requirements:
+1. Title: Catchy, click-baity but accurate, in Chinese Simplified. Max 80 characters.
+2. Description: A concise summary of the video content, in Chinese Simplified.
+3. Tags: 5-8 relevant tags, separated by commas.
+4. Output Format: JSON only, with keys "title", "desc", "tags" (list of strings).
+
+Transcript:
+{full_text}...
+"""
+        
+        headers = {
+            "Authorization": f"Bearer {self.api_key}",
+            "Content-Type": "application/json"
+        }
+        
+        payload = {
+            "model": self.model,
+            "messages": [
+                {"role": "system", "content": "You are a professional Bilibili content operator."},
+                {"role": "user", "content": prompt}
+            ],
+            "temperature": 0.7,
+            "response_format": {"type": "json_object"}
+        }
+        
+        try:
+            response = requests.post(f"{self.base_url}/chat/completions", headers=headers, json=payload, timeout=60)
+            response.raise_for_status()
+            result = response.json()
+            content = result['choices'][0]['message']['content']
+            return json.loads(content)
+        except Exception as e:
+            print(f"元数据生成失败: {e}")
+            return {
+                "title": "【AI搬运】精彩视频分享",
+                "desc": f"视频内容摘要：{full_text[:100]}...",
+                "tags": ["搬运", "分享", "视频"]
+            }
 
 def get_translator(config):
     """根据配置返回翻译器实例"""
